@@ -1,19 +1,52 @@
-# ESP32 Wake-on-LAN Remote
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+    <img alt="ESP32 WoL Remote: wake your PC from Telegram, MQTT or a web dashboard" src="docs/assets/banner-light.svg" width="100%">
+  </picture>
+</p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![ESP32](https://img.shields.io/badge/Board-ESP32-green)](https://www.espressif.com/)
-[![Telegram Bot](https://img.shields.io/badge/Telegram-Bot-0088cc)](https://core.telegram.org/bots)
-[![Dashboard](https://img.shields.io/badge/Dashboard-React%20%2B%20Vite-61dafb)](dashboard/README.md)
+> [!IMPORTANT]
+> **Looking for voice control?** This project continues as **[ESP32 PC Remote](https://github.com/Jonathan0823/esp32-pc-remote)**. It adds offline “Jarvis” voice commands, a Windows companion for media and custom actions, and LAN OTA updates, on an ESP32-S3. This repository stays available for plain ESP32 boards with Telegram, MQTT and the dashboard.
 
-**Turn on your gaming or home PC from Telegram, MQTT, or a private web dashboard — without port forwarding or a cloud subscription.**
+<p align="center">
+  <b>Turn on your gaming or home PC from Telegram, MQTT, or a private web dashboard.</b><br>
+  No port forwarding, no cloud subscription, any ESP32 board.
+</p>
 
-An ESP32 stays on your home network and sends a Wake-on-LAN magic packet to your PC. Control it remotely through Telegram, MQTT automation, or the included browser dashboard.
+<p align="center">
+  <a href="https://github.com/Jonathan0823/esp32-wake-on-lan-remote/actions/workflows/ci-firmware.yml"><img alt="Firmware CI" src="https://img.shields.io/github/actions/workflow/status/Jonathan0823/esp32-wake-on-lan-remote/ci-firmware.yml?branch=main&label=firmware%20CI"></a>
+  <img alt="Board: ESP32" src="https://img.shields.io/badge/board-ESP32-555">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
 
-![Demo](docs/demo.gif)
+<p align="center">
+  <a href="#quickstart">Quickstart</a> •
+  <a href="docs/getting-started.md">Full setup guide</a> •
+  <a href="#documentation">Docs</a> •
+  <a href="https://github.com/Jonathan0823/esp32-pc-remote">Voice version</a>
+</p>
 
-## Why this exists
+<p align="center">
+  <img src="docs/demo.gif" width="240" alt="Web dashboard showing PC wake controls and status">
+</p>
 
-Useful for gaming PCs, Moonlight/Sunshine streaming, home labs, and desktops that normally stay powered off. Send `/wake` from Telegram, press **WAKE PC** in the dashboard, or publish an MQTT command. The ESP32 handles the local network part.
+## Why ESP32 WoL Remote
+
+Useful for gaming PCs, Moonlight/Sunshine streaming, home labs, and desktops that normally stay powered off. An ESP32 stays on your home network and sends the Wake-on-LAN magic packet when you ask.
+
+- **No port forwarding.** Telegram and MQTT provide the remote path; the PC needs no public IP.
+- **Any ESP32.** Every board supported by the `esp32:esp32` Arduino core works.
+- **Recovers on its own.** A watchdog and WiFi reconnect backoff bring it back after a hang or a dropped connection.
+
+## Features
+
+- ⏻ **Wake your PC** with a confirmation step, or immediately with force mode.
+- 🟢 **Check PC status** with a TCP probe.
+- 🩺 **Diagnose the ESP32**: reset reason, heap, WiFi RSSI, uptime, and poll health.
+- 💬 **Telegram bot** with `/wake`, `/status`, `/ping` and `/reboot`.
+- 📡 **MQTT control** with TLS, retained state, replies, and events.
+- 🌐 **Private web dashboard** over MQTT WebSocket, deployable to Cloudflare Pages behind Cloudflare Access.
+- 📈 **Grafana Cloud Loki** for important health events, optionally.
 
 ## How it works
 
@@ -27,162 +60,35 @@ flowchart LR
     WOL --> PC[Gaming or home PC]
 ```
 
-The ESP32 must remain connected to your local network. Telegram and MQTT provide the remote control path; the PC does not need a public IP or port forwarding.
+The ESP32 must remain connected to your local network.
 
-## What it does
+## ESP32 WoL Remote and ESP32 PC Remote
 
-- **Wake your PC** with a confirmation step or immediate force mode
-- **Check PC status** with a TCP probe
-- **Diagnose the ESP32** with reset reason, heap, WiFi RSSI, uptime, and poll health
-- **Recover automatically** with a watchdog and WiFi reconnect backoff
-- **Control through MQTT** with TLS, retained state, replies, and events
-- **Use the private web dashboard** over MQTT WebSocket
-- **Send important health events to Grafana Cloud Loki** optionally
+| | ESP32 WoL Remote | [ESP32 PC Remote](https://github.com/Jonathan0823/esp32-pc-remote) |
+|---|:---:|:---:|
+| Wake-on-LAN from Telegram and MQTT | ✓ | ✓ |
+| Private web dashboard | ✓ | ✓ |
+| Grafana Cloud logging | ✓ | ✓ |
+| Offline “Jarvis” voice commands | | ✓ |
+| Windows companion for media and custom actions | | ✓ |
+| LAN OTA firmware updates | | ✓ |
+| Board | any ESP32 | ESP32-S3 N16R8 + I2S microphone |
+| Build tool | Arduino CLI | PlatformIO |
 
-## Quickstart: Telegram
+If you want voice control or Windows actions, use [ESP32 PC Remote](https://github.com/Jonathan0823/esp32-pc-remote).
 
-This is the simplest way to verify the project works.
+## Quickstart
 
-### You need
-
-- Any ESP32 board
-- A PC with Wake-on-LAN enabled in BIOS, the OS, and the network adapter
-- WiFi access for the ESP32
-- [Arduino CLI](https://arduino.github.io/arduino-cli/)
-- A Telegram bot token from [@BotFather](https://t.me/BotFather)
-
-First, enable and test Wake-on-LAN on the PC using the [Wake-on-LAN setup guide](docs/wake-on-lan.md). If the PC cannot wake from another WoL tool, the ESP32 cannot fix it.
-
-### Build and flash
+You need any ESP32, a PC that already wakes from another Wake-on-LAN tool ([setup guide](docs/wake-on-lan.md)), [Arduino CLI](https://arduino.github.io/arduino-cli/), and a bot token from [@BotFather](https://t.me/BotFather).
 
 ```bash
-arduino-cli core update-index
-arduino-cli core install esp32:esp32
-cp config.example.h config.h
-# Fill in WiFi, BOT_TOKEN, PC_MAC, PC_IP, and WOL_BCAST in config.h
-
+arduino-cli core update-index && arduino-cli core install esp32:esp32
+cp config.example.h config.h   # set WiFi, BOT_TOKEN, PC_MAC, PC_IP and WOL_BCAST
 arduino-cli compile --fqbn esp32:esp32:esp32 .
 arduino-cli upload --fqbn esp32:esp32:esp32 -p /dev/ttyUSB0 .
 ```
 
-Replace `/dev/ttyUSB0` with your ESP32's serial port. At least one control method must be configured: Telegram or MQTT.
-
-After flashing, open your bot in Telegram and send `/help`, then `/wake`. The bot asks for confirmation before sending the packet.
-
-See [Telegram bot setup](docs/telegram.md) for the complete guide.
-
-## Telegram commands
-
-| Command             | What it does                            |
-| ------------------- | --------------------------------------- |
-| `/help` or `/start` | Show the command menu                   |
-| `/ping`             | Show ESP32 diagnostics                  |
-| `/status`           | Show ESP32 health and PC online status  |
-| `/wake`             | Request wake confirmation               |
-| `/wake force`       | Send the Wake-on-LAN packet immediately |
-| `/reboot`           | Reboot the ESP32                        |
-
-Leave `BOT_TOKEN` blank to disable Telegram and use MQTT only.
-
-## MQTT control
-
-MQTT is optional. Configure these values in `config.h` to enable MQTT over TLS, normally on port `8883`:
-
-- `MQTT_BROKER`
-- `MQTT_PORT`
-- `MQTT_USER`
-- `MQTT_PASS`
-- `MQTT_BASE_TOPIC` (for example, `home/pc-remote/desktop-01`)
-
-Install the MQTT library if you enable it:
-
-```bash
-arduino-cli lib install PubSubClient
-```
-
-Topics under `MQTT_BASE_TOPIC`:
-
-| Topic           | Retain | Purpose                    |
-| --------------- | ------ | -------------------------- |
-| `/availability` | Yes    | ESP32 online/offline state |
-| `/state`        | Yes    | Latest ESP32 and PC status |
-| `/cmd`          | No     | Action commands            |
-| `/reply`        | No     | Command replies            |
-| `/event`        | No     | One-time events            |
-| `/log`          | No     | Live debug logs            |
-
-Commands on `/cmd`:
-
-```text
-ping
-wake_request
-wake_confirm
-reboot_request
-reboot_confirm
-```
-
-`wake_request` accepts `force: true` to skip confirmation. `/state` is refreshed when values change and every 60 seconds, and includes `pc_online` and `pc_status`.
-
-Example wake request:
-
-```json
-{
-  "id": "wake-001",
-  "cmd": "wake_request",
-  "target": "desktop-pc",
-  "force": true,
-  "expires_in_s": 30,
-  "ts": 1783586658
-}
-```
-
-If Telegram and MQTT are both configured, both control paths remain available.
-
-## Private web dashboard
-
-The `dashboard/` directory contains a React + Vite + TypeScript browser dashboard for MQTT control.
-
-- **Transport:** MQTT over WebSocket
-- **Deploy:** Cloudflare Pages
-- **Private access:** Cloudflare Access with GitHub login
-- **Features:** wake confirmation, PC status, ESP32 health, MQTT replies, events, and logs
-
-Run locally:
-
-```bash
-cd dashboard
-cp .env.example .env
-bun install
-bun run dev
-```
-
-Build for deployment:
-
-```bash
-bun run build
-```
-
-See the [dashboard setup guide](dashboard/README.md) for Cloudflare Pages, Access, environment variables, and MQTT ACLs.
-
-> **Security:** Dashboard `VITE_*` credentials are embedded in the browser bundle and can be inspected by anyone who can access the site. Use Cloudflare Access and a dedicated MQTT user with restricted topic ACLs.
-
-## Configuration
-
-Copy `config.example.h` to `config.h` and fill in the values for your setup:
-
-```c
-#define WIFI_SSID     "your-wifi-ssid"
-#define WIFI_PASS     "your-wifi-password"
-#define BOT_TOKEN     ""                    // optional Telegram token
-#define PC_NAME       "gaming-pc"
-#define PC_MAC        "aa:bb:cc:dd:ee:ff"
-#define PC_IP         "192.168.1.50"
-#define WOL_BCAST     "192.168.1.255"
-#define WOL_PORT      9
-#define PC_TCP_PORT   47989                 // Moonlight, SSH, SMB, etc.
-```
-
-Use a static IP or DHCP reservation for the PC so the ESP32 can reliably check its status.
+Open your bot in Telegram and send `/help`, then `/wake`. Every setting, the Telegram commands, and MQTT-only setup are in the [full setup guide](docs/getting-started.md).
 
 ## Requirements and limitations
 
@@ -192,42 +98,19 @@ Use a static IP or DHCP reservation for the PC so the ESP32 can reliably check i
 - The ESP32 needs power and WiFi while the PC is off
 - The dashboard requires an MQTT broker with WebSocket support
 
-## Troubleshooting
+> **Security:** Dashboard `VITE_*` credentials are embedded in the browser bundle and can be inspected by anyone who can access the site. Use Cloudflare Access and a dedicated MQTT user with restricted topic ACLs.
 
-**PC will not wake**
+## Documentation
 
-- Verify WoL in BIOS and the OS/network adapter settings
-- Disable ErP / ErP-ready if it removes power from the NIC
-- Test the PC with another WoL tool first
-- Confirm `PC_MAC` and `WOL_BCAST` are correct
-
-**ESP32 keeps rebooting**
-
-- Check `/ping` for the reset reason
-- `task_wdt` means the main loop hung and the watchdog recovered it
-- `brownout` usually means the power supply is too weak
-
-**Telegram bot does not respond**
-
-- Confirm `BOT_TOKEN` matches the token from BotFather
-- Check that the ESP32 has WiFi
-- Wait a few seconds after boot for Telegram polling to start
-
-**MQTT does not connect**
-
-- Check broker, port, username, password, and base topic
-- Confirm the broker accepts TLS on port `8883`
-- For the dashboard, confirm the broker supports MQTT over WebSocket
-
-## Optional Grafana Cloud logging
-
-Send boot, WiFi, and watchdog events to Grafana Cloud Loki:
-
-1. Create a [Grafana Cloud](https://grafana.com) account
-2. Fill in `GRAFANA_LOGS_URL`, `GRAFANA_LOGS_USER`, and `GRAFANA_LOGS_TOKEN` in `config.h`
-3. Leave them blank to disable logging
-
-Logs use the stream `{app="esp32-pc-remote"}`. See the [Grafana setup guide](docs/grafana.md).
+| Guide | Use it for |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | Flashing, configuration, Telegram commands, dashboard and logging |
+| [Wake-on-LAN setup](docs/wake-on-lan.md) | Making the PC wake from the LAN first |
+| [Telegram](docs/telegram.md) | Bot creation and commands |
+| [MQTT](docs/mqtt.md) | Broker settings, topics, and command payloads |
+| [Dashboard](dashboard/README.md) | Cloudflare Pages, Access, environment variables, and MQTT ACLs |
+| [Grafana](docs/grafana.md) | Optional cloud logging |
+| [Troubleshooting](docs/troubleshooting.md) | What to check when the PC, bot, or broker doesn't respond |
 
 ## Contributing
 
@@ -235,6 +118,4 @@ Issues and pull requests are welcome. Keep `config.h` out of commits. See [CONTR
 
 ## License
 
-MIT
-
-If this project helps you, consider [starring the repository](https://github.com/Jonathan0823/esp32-pc-remote). ⭐
+[MIT](LICENSE). If this project helps you, consider [starring the repository](https://github.com/Jonathan0823/esp32-wake-on-lan-remote). ⭐
