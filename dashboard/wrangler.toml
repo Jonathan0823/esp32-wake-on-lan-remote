@@ -11,3 +11,5 @@ name = "esp32-pc-remote-dashboard"
 compatibility_date = "2026-07-10"
 [assets]
 directory = "./dist"
+# Serve index.html for app routes such as /about, so reload and direct links work.
+not_found_handling = "single-page-application"
