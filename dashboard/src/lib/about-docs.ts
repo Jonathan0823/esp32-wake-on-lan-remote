@@ -71,6 +71,14 @@ function normalizeRelativePath(baseDir: string, relativePath: string) {
   return stack.join('/')
 }
 
+// Images need the file itself, not GitHub's HTML page for it.
+export function resolveAboutAsset(sourceDir: string, src: string) {
+  return resolveAboutHref(sourceDir, src).replace(
+    ABOUT_REPO_BLOB_URL,
+    `${ABOUT_REPO_URL.replace('github.com', 'raw.githubusercontent.com')}/main`,
+  )
+}
+
 export function resolveAboutHref(sourceDir: string, href: string) {
   if (!href || href.startsWith('#') || href.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(href)) {
     return href
