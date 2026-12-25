@@ -1,6 +1,7 @@
 import { type ReactNode, isValidElement } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
+import rehypeSlug from 'rehype-slug'
 import remarkGfm from 'remark-gfm'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
@@ -13,18 +14,27 @@ const githubMarkdownFont =
   'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"'
 
 const markdownComponents: Components = {
-  h1: ({ children }) => (
-    <h1 className="text-foreground text-2xl leading-tight font-semibold tracking-tight">
+  h1: ({ id, children }) => (
+    <h1
+      id={id}
+      className="text-foreground scroll-mt-6 text-2xl leading-tight font-semibold tracking-tight"
+    >
       {children}
     </h1>
   ),
-  h2: ({ children }) => (
-    <h2 className="text-foreground mt-8 mb-3 text-lg leading-tight font-semibold tracking-tight first:mt-0">
+  h2: ({ id, children }) => (
+    <h2
+      id={id}
+      className="text-foreground mt-8 mb-3 scroll-mt-6 text-lg leading-tight font-semibold tracking-tight first:mt-0"
+    >
       {children}
     </h2>
   ),
-  h3: ({ children }) => (
-    <h3 className="text-foreground mt-6 mb-2 text-base leading-tight font-semibold tracking-tight">
+  h3: ({ id, children }) => (
+    <h3
+      id={id}
+      className="text-foreground mt-6 mb-2 scroll-mt-6 text-base leading-tight font-semibold tracking-tight"
+    >
       {children}
     </h3>
   ),
@@ -137,11 +147,15 @@ type MarkdownLinkProps = Readonly<{
   href?: string
   children?: ReactNode
   sourceDir: string
+  slug: string
   onLocalLinkClick: (href: string) => void
 }>
 
-function MarkdownLink({ href, children, sourceDir, onLocalLinkClick }: MarkdownLinkProps) {
-  const resolvedHref = href ? resolveAboutHref(sourceDir, href) : href
+function MarkdownLink({ href, children, sourceDir, slug, onLocalLinkClick }: MarkdownLinkProps) {
+  // Every doc is on one page, so heading ids and in-doc links carry the doc's slug.
+  const resolvedHref = href?.startsWith('#')
+    ? `#${slug}--${href.slice(1)}`
+    : href && resolveAboutHref(sourceDir, href)
   const safeExternal =
     !!resolvedHref &&
     (resolvedHref.startsWith('http://') ||
@@ -165,12 +179,18 @@ function MarkdownLink({ href, children, sourceDir, onLocalLinkClick }: MarkdownL
 
 function createMarkdownComponents(
   sourceDir: string,
+  slug: string,
   onLocalLinkClick: (href: string) => void,
 ): Components {
   return {
     ...markdownComponents,
     a: (props) => (
-      <MarkdownLink {...props} sourceDir={sourceDir} onLocalLinkClick={onLocalLinkClick} />
+      <MarkdownLink
+        {...props}
+        sourceDir={sourceDir}
+        slug={slug}
+        onLocalLinkClick={onLocalLinkClick}
+      />
     ),
     img: ({ src, alt, width }) => {
       if (typeof src !== 'string' || !src) return null
@@ -229,8 +249,8 @@ export function DocSection({
           <ReactMarkdown
             remarkPlugins={[remarkGfm, remarkAlertLabels]}
             // The bundled docs are this repo's own files, so their HTML is trusted.
-            rehypePlugins={[rehypeRaw]}
-            components={createMarkdownComponents(sourceDir, onLocalLinkClick)}
+            rehypePlugins={[rehypeRaw, [rehypeSlug, { prefix: `${slug}--` }]]}
+            components={createMarkdownComponents(sourceDir, slug, onLocalLinkClick)}
           >
             {markdown}
           </ReactMarkdown>

@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { ABOUT_DOCS } from '@/lib/about-docs'
 import { DocSection } from '@/pages/About/components/about-markdown'
 
 describe('About docs', () => {
@@ -36,5 +37,21 @@ describe('About docs', () => {
     )
     expect(container.querySelector('blockquote strong')?.textContent).toBe('Important')
     expect(container.textContent).not.toContain('[!IMPORTANT]')
+  })
+
+  it('gives every in-page link in the bundled docs a target', () => {
+    const { container } = render(
+      <>
+        {ABOUT_DOCS.map((doc) => (
+          <DocSection key={doc.slug} {...doc} onLocalLinkClick={() => {}} />
+        ))}
+      </>,
+    )
+    const ids = new Set(Array.from(container.querySelectorAll('[id]'), (el) => el.id))
+    const links = Array.from(container.querySelectorAll('a[href^="#"]'), (a) =>
+      a.getAttribute('href')!.slice(1),
+    )
+    expect(links.length).toBeGreaterThan(0)
+    expect(links.filter((id) => !ids.has(id))).toEqual([])
   })
 })
