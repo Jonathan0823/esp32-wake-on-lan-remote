@@ -1,10 +1,12 @@
 import { type ReactNode, isValidElement } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
+import rehypeRaw from 'rehype-raw'
 import remarkGfm from 'remark-gfm'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { resolveAboutHref } from '@/lib/about-docs'
+import { resolveAboutAsset, resolveAboutHref } from '@/lib/about-docs'
+import { cn } from '@/lib/utils'
 import { MermaidBlock } from '@/pages/About/components/mermaid-block'
 
 const githubMarkdownFont =
@@ -26,7 +28,16 @@ const markdownComponents: Components = {
       {children}
     </h3>
   ),
-  p: ({ children }) => <p className="text-muted-foreground leading-7">{children}</p>,
+  p: ({ node, children }) => (
+    <p
+      className={cn(
+        'text-muted-foreground leading-7',
+        node?.properties.align === 'center' && 'text-center',
+      )}
+    >
+      {children}
+    </p>
+  ),
   ul: ({ children }) => (
     <ul className="text-muted-foreground my-4 list-disc space-y-2 pl-6">{children}</ul>
   ),
@@ -87,26 +98,6 @@ const markdownComponents: Components = {
       </pre>
     )
   },
-  img: ({ src, alt }) => {
-    if (!src) return null
-    let resolved = src
-    if (!src.startsWith('http://') && !src.startsWith('https://') && !src.startsWith('//')) {
-      const normalized = resolveAboutHref('', src)
-      if (normalized.startsWith('http')) {
-        resolved = normalized
-          .replace('https://github.com/', 'https://raw.githubusercontent.com/')
-          .replace('/blob/', '/')
-      }
-    }
-    const isBadge = resolved.includes('shields.io')
-    return (
-      <img
-        src={resolved}
-        alt={alt || ''}
-        className={isBadge ? 'inline h-5 align-middle' : 'my-4 h-auto max-w-full rounded-lg'}
-      />
-    )
-  },
   table: ({ children }) => (
     <div className="my-4 overflow-x-auto">
       <table className="text-muted-foreground w-full border-collapse text-left text-sm">
@@ -119,6 +110,27 @@ const markdownComponents: Components = {
   tr: ({ children }) => <tr className="border-border border-b last:border-b-0">{children}</tr>,
   th: ({ children }) => <th className="text-foreground py-3 pr-4 font-semibold">{children}</th>,
   td: ({ children }) => <td className="py-3 pr-4 align-top">{children}</td>,
+}
+
+type MdNode = { type: string; value?: string; children?: MdNode[] }
+
+// GitHub's "> [!IMPORTANT]" alerts are not part of GFM, so turn the marker into a bold label.
+function remarkAlertLabels() {
+  return (tree: MdNode) => {
+    for (const node of tree.children ?? []) {
+      if (node.type !== 'blockquote') continue
+      const paragraph = node.children?.[0]
+      const first = paragraph?.children?.[0]
+      const match = first?.value?.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/)
+      if (!paragraph?.children || !first?.value || !match) continue
+      const label = match[1][0] + match[1].slice(1).toLowerCase()
+      first.value = first.value.slice(match[0].length)
+      paragraph.children.unshift(
+        { type: 'strong', children: [{ type: 'text', value: label }] },
+        { type: 'break' },
+      )
+    }
+  }
 }
 
 type MarkdownLinkProps = Readonly<{
@@ -160,6 +172,28 @@ function createMarkdownComponents(
     a: (props) => (
       <MarkdownLink {...props} sourceDir={sourceDir} onLocalLinkClick={onLocalLinkClick} />
     ),
+    img: ({ src, alt, width }) => {
+      if (typeof src !== 'string' || !src) return null
+      const resolved = resolveAboutAsset(sourceDir, src)
+      return (
+        <img
+          src={resolved}
+          alt={alt || ''}
+          width={width}
+          className={
+            resolved.includes('shields.io')
+              ? 'inline h-5 align-middle'
+              : 'my-4 inline-block h-auto max-w-full rounded-lg align-top'
+          }
+        />
+      )
+    },
+    source: ({ media, srcSet }) => (
+      <source
+        media={media}
+        srcSet={typeof srcSet === 'string' ? resolveAboutAsset(sourceDir, srcSet) : undefined}
+      />
+    ),
   }
 }
 
@@ -193,7 +227,9 @@ export function DocSection({
           style={{ fontFamily: githubMarkdownFont }}
         >
           <ReactMarkdown
-            remarkPlugins={[remarkGfm]}
+            remarkPlugins={[remarkGfm, remarkAlertLabels]}
+            // The bundled docs are this repo's own files, so their HTML is trusted.
+            rehypePlugins={[rehypeRaw]}
             components={createMarkdownComponents(sourceDir, onLocalLinkClick)}
           >
             {markdown}
